@@ -1,5 +1,6 @@
 // Button.stories.ts|tsx
 
+// eslint-disable-next-line node/no-unpublished-import
 import type {Meta, StoryObj} from '@storybook/react';
 
 import TargetTransactionsLightbox from './target-transactions-lightbox.component';
@@ -8,7 +9,6 @@ import {store} from '../../store/store';
 import {BrowserRouter} from 'react-router-dom';
 import {defaultTheme} from '../../utils/themes/default.theme';
 import {ThemeProvider} from '@emotion/react';
-import {UndoRounded} from '@mui/icons-material';
 const meta: Meta<typeof TargetTransactionsLightbox> = {
   component: TargetTransactionsLightbox,
 };

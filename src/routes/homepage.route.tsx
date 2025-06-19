@@ -14,6 +14,7 @@ import {TargetSelect} from '../components/homepage/target-select.component';
 const Homepage: React.FC = () => {
   const targets = useAppSelector(selectEnhancedTargets);
   const [currentTargetId, setCurrentTargetId] = useState(targets[0]?._id);
+  console.log('targets', targets);
   const navigate = useNavigate();
   const isLoading = useAppSelector(selectIsUserDataLoading);
 
@@ -54,19 +55,25 @@ const Homepage: React.FC = () => {
 
   return (
     <Box
-      sx={{display: 'flex', justifyContent: 'space-between', height: '100%'}}
+      sx={{
+        display: 'flex',
+        padding: '1rem',
+        flexDirection: {xs: 'column-reverse', md: 'row'},
+        gap: '1rem',
+        justifyContent: 'space-between',
+        minHeight: 'calc(100vh - 60px - 2rem)',
+        width: '100%',
+      }}
     >
       <Paper
         sx={{
-          width: '45%',
+          width: {xs: '100%', md: '45%'},
           padding: '20px',
-          height: '100%',
-          mr: '0.5rem',
         }}
       >
         <TransactionsTable targetId={currentTargetId} />
       </Paper>
-      <Paper sx={{width: '55%', padding: '20px', ml: '0.5rem'}}>
+      <Paper sx={{width: {xs: '100%', md: '55%'}, padding: '20px'}}>
         <TargetSelect
           currentTargetId={currentTargetId}
           setCurrentTargetId={setCurrentTargetId}

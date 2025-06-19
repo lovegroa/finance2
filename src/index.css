@@ -11,4 +11,11 @@ body {
 
 * {
   box-sizing: border-box;
+  font-size: medium;
+}
+
+@media (max-width: 600px) {
+  * {
+    font-size: xx-small;
+  }
 }

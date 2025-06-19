@@ -1,5 +1,6 @@
 // Button.stories.ts|tsx
 
+// eslint-disable-next-line node/no-unpublished-import
 import type {Meta, StoryObj} from '@storybook/react';
 
 import Navigation from './navigation.component';

@@ -2,7 +2,6 @@ import {createSlice, PayloadAction} from '@reduxjs/toolkit';
 import {Currency} from 'firebase/analytics';
 import {User} from 'firebase/auth';
 import {
-  convertDateToString,
   createTransactions,
   enhanceTargets,
   generateDatasets,
@@ -12,6 +11,7 @@ import {
 } from '../../utils/general/general.utils';
 import {RootState} from '../store';
 import {AccountType, Frequency, UserType} from './user.types';
+import {parseISO} from 'date-fns';
 
 type UserInitialState = {
   userAuth: string | undefined;
@@ -166,8 +166,7 @@ export const selectTargets = (state: RootState) => {
   const {currency, targets} = state.user.userData;
   return targets.filter(target => {
     return (
-      target.currency === currency &&
-      new Date(target.dateEnd) >= new Date(convertDateToString(new Date()))
+      target.currency === currency && parseISO(target.dateEnd) >= new Date()
     );
   });
 };
@@ -266,7 +265,7 @@ export type CashPerDay = {
 
 export const selectCashPerDay = (state: RootState): CashPerDay => {
   const displayData = selectDisplayData(state);
-  const targetDate = new Date('2023-07-24');
+  const targetDate = parseISO('2023-07-24');
   const targetBalnce = 0;
   const labels: Date[] = generateLabels(targetDate, new Date());
 
@@ -287,7 +286,7 @@ export const selectDisplayData = (state: RootState) => {
   const usedCurrencies = selectUsedCurrencies(state);
   const accounts = selectAccounts(state);
   const transactions = selectTransactions(state);
-  const targetDate = new Date('2023-07-24');
+  const targetDate = parseISO('2023-07-24');
   const labels: Date[] = generateLabels(targetDate, new Date());
   return usedCurrencies.map(currency => {
     const filteredAccounts = accounts.filter(
@@ -316,7 +315,7 @@ export const selectIndividualTransactions = (state: RootState) => {
   const transactions = selectTransactions(state);
   const accounts = selectAccounts(state);
 
-  return createTransactions(transactions, accounts, new Date('2023-07-24'));
+  return createTransactions(transactions, accounts, parseISO('2023-07-24'));
 };
 
 export const selectEnhancedTargets = (state: RootState) => {

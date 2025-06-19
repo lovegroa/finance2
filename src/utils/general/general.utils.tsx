@@ -1,12 +1,22 @@
 import {Account, Target, Transaction} from '../../store/user/user.types';
-import {addMonths} from 'date-fns';
 import {ChartDataset, Point} from 'chart.js';
 import {AccountTotals} from '../../store/user/user.slice';
 
+import {
+  startOfDay,
+  isBefore,
+  isEqual,
+  addDays,
+  addWeeks,
+  addMonths,
+  addYears,
+  format,
+  min,
+  parseISO,
+} from 'date-fns';
+
 export const convertDateToString = (date: Date): string => {
-  const offset = date.getTimezoneOffset();
-  date = new Date(date.getTime() - offset * 60 * 1000);
-  return date.toISOString().split('T')[0];
+  return format(date, 'yyyy-MM-dd');
 };
 
 export const generateLabels = (dateEnd: Date, dateBegin: Date) => {
@@ -59,7 +69,7 @@ export const generateAccountData = (
       .filter(transaction => {
         if (!index) {
           //on the first date, it looks to see if anything older has not been paid yet
-          return new Date(transaction.date).getTime() <= date.getTime();
+          return parseISO(transaction.date).getTime() <= date.getTime();
         } else {
           return transaction.date === convertDateToString(date);
         }
@@ -135,17 +145,25 @@ export const listIndividualTransactions = (
 ): IndividualTransaction[] => {
   const result: IndividualTransaction[] = [];
 
-  let currentDate = new Date(transaction.startDate);
-  const originalDate = new Date(transaction.startDate);
+  console.log(transaction);
 
-  //Checks to see if endDate has been set for the transaction, if the transactions dateEnd is shorter than the supplied time range the earlier dateEnd is used.
-  if (transaction.endDate && new Date(transaction.endDate) < dateEnd) {
-    dateEnd = new Date(transaction.endDate);
+  let currentDate = parseISO(transaction.startDate);
+  const originalDate = parseISO(transaction.startDate);
+
+  let effectiveEndDate = startOfDay(dateEnd);
+
+  if (transaction.endDate) {
+    const txEnd = startOfDay(parseISO(transaction.endDate));
+    effectiveEndDate = min([effectiveEndDate, txEnd]);
   }
 
-  let monthCount = 0; // Is used when the frequency is set to monthly
+  let monthCount = 0;
   let breakLoop = false;
-  while (currentDate.getTime() <= dateEnd.getTime()) {
+
+  while (
+    isBefore(currentDate, effectiveEndDate) ||
+    isEqual(currentDate, effectiveEndDate)
+  ) {
     if (breakLoop) break;
     monthCount++;
 
@@ -155,7 +173,7 @@ export const listIndividualTransactions = (
       result.push({
         name: transaction.name,
         amount: Number(transaction.amount),
-        date: convertDateToString(currentDate),
+        date: currentDateString,
         id: transaction.id,
         transactionType: transaction.transactionType,
         accountId: transaction.accountId,
@@ -164,16 +182,16 @@ export const listIndividualTransactions = (
 
     switch (transaction.frequency) {
       case 'daily':
-        currentDate.setDate(currentDate.getDate() + 1);
+        currentDate = addDays(currentDate, 1);
         break;
       case 'weekly':
-        currentDate.setDate(currentDate.getDate() + 7);
+        currentDate = addWeeks(currentDate, 1);
         break;
       case 'monthly':
         currentDate = addMonths(originalDate, monthCount);
         break;
       case 'yearly':
-        currentDate.setFullYear(currentDate.getFullYear() + 1);
+        currentDate = addYears(currentDate, 1);
         break;
       case 'once':
         breakLoop = true;
@@ -182,6 +200,8 @@ export const listIndividualTransactions = (
         break;
     }
   }
+
+  console.log(transaction.name, result);
 
   return result;
 };
@@ -284,15 +304,13 @@ export const enhanceTargets = (
   transactions: Transaction[]
 ): EnhancedTargets[] => {
   const result: EnhancedTargets[] = [];
-
   //remove all targets that have expired
   const validTargets = targets.filter(
-    target =>
-      new Date(target.dateEnd) >= new Date(convertDateToString(new Date()))
+    target => parseISO(target.dateEnd) >= new Date()
   );
 
   const finalDateEnd = validTargets.reduce((acc, {dateEnd}) => {
-    if (new Date(dateEnd) > acc) acc = new Date(dateEnd);
+    if (parseISO(dateEnd) > acc) acc = parseISO(dateEnd);
     return acc;
   }, new Date());
 
@@ -332,7 +350,7 @@ export const enhanceTargets = (
       }
 
       tempTransactions = individualTransactions.filter(
-        ({date}) => new Date(date) <= dateEnd
+        ({date}) => parseISO(date) <= dateEnd
       );
     } else {
       if (accountInfo) {
@@ -342,10 +360,10 @@ export const enhanceTargets = (
       } else {
         balanceBegin = Number(targets[targetIndex - 1].balanceEnd);
       }
-      dateBegin = new Date(targets[targetIndex - 1].dateEnd);
+      dateBegin = parseISO(targets[targetIndex - 1].dateEnd);
       dateBegin.setDate(dateBegin.getDate() + 1);
       tempTransactions = individualTransactions.filter(
-        ({date}) => new Date(date) >= dateBegin && new Date(date) <= dateEnd
+        ({date}) => parseISO(date) >= dateBegin && parseISO(date) <= dateEnd
       );
     }
 
@@ -356,7 +374,7 @@ export const enhanceTargets = (
     }
 
     // Get the duration of the target in days (inclusive)
-    const dateDifference = new Date(dateEnd).getTime() - dateBegin.getTime();
+    const dateDifference = dateEnd.getTime() - dateBegin.getTime();
     const days = Math.ceil(dateDifference / (1000 * 3600 * 24)) + 1;
 
     const {totalCredit, totalDebit} = totalTransactions(tempTransactions);
@@ -380,10 +398,7 @@ export const enhanceTargets = (
         .filter(transaction => {
           if (!index) {
             //on the first date, it looks to see if anything older has not been paid yet
-            return (
-              new Date(transaction.date).getTime() <=
-              new Date(convertDateToString(date)).getTime()
-            );
+            return parseISO(transaction.date).getTime() <= date.getTime();
           } else {
             return transaction.date === convertDateToString(date);
           }
@@ -421,12 +436,12 @@ export const enhanceTargets = (
   validTargets
     .sort(
       //from oldest to newest
-      (a, b) => new Date(a.dateEnd).getTime() - new Date(b.dateEnd).getTime()
+      (a, b) => parseISO(a.dateEnd).getTime() - parseISO(b.dateEnd).getTime()
     )
     .forEach((target, targetIndex) => {
       const {_id} = target;
       const balanceEnd = Number(target.balanceEnd);
-      const dateEnd = new Date(target.dateEnd);
+      const dateEnd = parseISO(target.dateEnd);
       const total = calc(
         targetIndex,
         individualTransactions,

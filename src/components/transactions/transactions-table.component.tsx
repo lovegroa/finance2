@@ -16,7 +16,7 @@ import {
   UserType,
 } from '../../store/user/user.types';
 import {selectTransactions, selectformatter} from '../../store/user/user.slice';
-import {getDate} from 'date-fns';
+import {parseISO} from 'date-fns';
 
 type ChildProps = {
   setCurrentTransaction: React.Dispatch<
@@ -52,8 +52,8 @@ const TransactionsTable: FC<ChildProps> = ({
       result = 1;
     }
 
-    const aDate = getDate(new Date(a.startDate));
-    const bDate = getDate(new Date(b.startDate));
+    const aDate = parseISO(a.startDate).getUTCDate();
+    const bDate = parseISO(b.startDate).getUTCDate();
 
     if (aDate < bDate) {
       result = -1;
@@ -101,7 +101,7 @@ const TransactionsTable: FC<ChildProps> = ({
                         {formatter.format(Number(transaction.amount))}
                       </TableCell>
                       <TableCell align="right">
-                        {getDate(new Date(transaction.startDate))}
+                        {parseISO(transaction.startDate).getUTCDate()}
                       </TableCell>
                     </TableRow>
                   );

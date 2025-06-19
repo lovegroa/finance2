@@ -24,6 +24,7 @@ import {
   EnhancedTargets,
   convertDateToString,
 } from '../../utils/general/general.utils';
+import {parseISO} from 'date-fns';
 
 type ChildProps = {
   setShowAddTargetForm: React.Dispatch<React.SetStateAction<boolean>>;
@@ -56,9 +57,9 @@ const AddTargetForm: React.FC<ChildProps> = ({
     const target = enhancedTargets.filter(target => {
       return (
         target.total.dateBegin.toISOString().split('T')[0] <=
-          new Date(dateEnd).toISOString().split('T')[0] &&
+          parseISO(dateEnd).toISOString().split('T')[0] &&
         target.total.dateEnd.toISOString().split('T')[0] >=
-          new Date(dateEnd).toISOString().split('T')[0]
+          parseISO(dateEnd).toISOString().split('T')[0]
       );
     })[0];
 
@@ -68,7 +69,7 @@ const AddTargetForm: React.FC<ChildProps> = ({
 
     const {dateBegin, dataset} = target.total;
 
-    const dateDifference = new Date(dateEnd).getTime() - dateBegin.getTime();
+    const dateDifference = parseISO(dateEnd).getTime() - dateBegin.getTime();
     const days = Math.ceil(dateDifference / (1000 * 3600 * 24)) + 1;
     return Math.round(dataset[days - 1]).toString();
   };

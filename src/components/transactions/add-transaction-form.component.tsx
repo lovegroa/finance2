@@ -6,7 +6,7 @@ import {
   selectUserData,
 } from '../../store/user/user.slice';
 
-import {Account, UserType} from '../../store/user/user.types';
+import {UserType} from '../../store/user/user.types';
 import {useAppDispatch, useAppSelector} from '../../utils/hooks/hooks.utils';
 import {v4} from 'uuid';
 import {

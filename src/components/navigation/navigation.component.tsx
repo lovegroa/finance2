@@ -81,6 +81,9 @@ function Navigation() {
               color: 'inherit',
               textDecoration: 'none',
             }}
+            onClick={() => {
+              navigate('/');
+            }}
           >
             Cashola
           </Typography>

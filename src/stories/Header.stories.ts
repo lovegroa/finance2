@@ -1,5 +1,6 @@
-import type { Meta, StoryObj } from '@storybook/react';
-import { Header } from './Header';
+// eslint-disable-next-line node/no-unpublished-import
+import type {Meta, StoryObj} from '@storybook/react';
+import {Header} from './Header';
 
 const meta = {
   title: 'Example/Header',

@@ -17,7 +17,7 @@ import {
 } from '../../store/user/user.slice';
 import {UserType} from '../../store/user/user.types';
 import {actionUpdateUserData} from '../../store/user/user.action';
-import {format as formatDate} from 'date-fns';
+import {format as formatDate, parseISO} from 'date-fns';
 import PaidIcon from '@mui/icons-material/Paid';
 import EditIcon from '@mui/icons-material/Edit';
 import StarPurple500Icon from '@mui/icons-material/StarPurple500';
@@ -78,7 +78,7 @@ const TransactionsTable: React.FC<ChildProps> = ({targetId}) => {
             return (
               <TableRow key={index}>
                 <TableCell>
-                  {formattedDateHandler(new Date(transaction.date))}
+                  {formattedDateHandler(parseISO(transaction.date))}
                 </TableCell>
                 <TableCell>{transaction.name}</TableCell>
                 <TableCell
