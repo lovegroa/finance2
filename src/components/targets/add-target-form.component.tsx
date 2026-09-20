@@ -9,22 +9,14 @@ import {
 import {Target, UserType} from '../../store/user/user.types';
 import {useAppDispatch, useAppSelector} from '../../utils/hooks/hooks.utils';
 import {v4} from 'uuid';
-import {
-  Box,
-  Button,
-  Container,
-  CssBaseline,
-  Grid,
-  IconButton,
-  TextField,
-  Typography,
-} from '@mui/material';
-import CloseIcon from '@mui/icons-material/Close';
+import {Button, Grid, TextField} from '@mui/material';
 import {
   EnhancedTargets,
   convertDateToString,
+  getInclusiveCalendarDays,
 } from '../../utils/general/general.utils';
 import {parseISO} from 'date-fns';
+import ResponsiveFormDialog from '../generic/responsive-form-dialog.component';
 
 type ChildProps = {
   setShowAddTargetForm: React.Dispatch<React.SetStateAction<boolean>>;
@@ -47,21 +39,21 @@ const AddTargetForm: React.FC<ChildProps> = ({
     balanceEnd: '0',
     currency: globalCurrency,
     dateCreated: new Date().toString(),
-    dateEnd: new Date().toISOString().split('T')[0],
+    dateEnd: convertDateToString(new Date()),
   };
   const [formFields, setFormFields] = useState(defaultFormFields);
+  const [balanceEdited, setBalanceEdited] = useState(false);
+  const [dateError, setDateError] = useState('');
   const {balanceEnd, dateEnd} = formFields;
 
   const findBalance = (dateEnd: string | undefined) => {
     if (!dateEnd) return '0';
-    const target = enhancedTargets.filter(target => {
+    const target = enhancedTargets.find(target => {
       return (
-        target.total.dateBegin.toISOString().split('T')[0] <=
-          parseISO(dateEnd).toISOString().split('T')[0] &&
-        target.total.dateEnd.toISOString().split('T')[0] >=
-          parseISO(dateEnd).toISOString().split('T')[0]
+        convertDateToString(target.total.dateBegin) <= dateEnd &&
+        convertDateToString(target.total.dateEnd) >= dateEnd
       );
-    })[0];
+    });
 
     //this should return the right target if it exists
 
@@ -69,99 +61,100 @@ const AddTargetForm: React.FC<ChildProps> = ({
 
     const {dateBegin, dataset} = target.total;
 
-    const dateDifference = parseISO(dateEnd).getTime() - dateBegin.getTime();
-    const days = Math.ceil(dateDifference / (1000 * 3600 * 24)) + 1;
-    return Math.round(dataset[days - 1]).toString();
+    const days = getInclusiveCalendarDays(dateBegin, parseISO(dateEnd));
+    const balance = dataset[days - 1];
+    return Number.isFinite(balance) ? Math.round(balance).toString() : '0';
   };
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const {name, value} = event.target;
     if (name === 'dateEnd') {
+      setDateError('');
       setFormFields({
         ...formFields,
         [name]: value,
-        balanceEnd: findBalance(value),
+        balanceEnd: balanceEdited ? formFields.balanceEnd : findBalance(value),
       });
     } else {
+      if (name === 'balanceEnd') setBalanceEdited(true);
       setFormFields({...formFields, [name]: value});
     }
   };
 
   const resetFormFields = () => {
     setFormFields(defaultFormFields);
+    setBalanceEdited(false);
+    setDateError('');
   };
 
   const addTarget = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!userAuth) return;
+    if (
+      userData.targets.some(
+        target =>
+          target.currency === globalCurrency && target.dateEnd === dateEnd
+      )
+    ) {
+      setDateError('A target already exists for this date');
+      return;
+    }
     const newUserData = JSON.parse(JSON.stringify(userData)) as UserType;
-    formFields._id = v4();
-    newUserData.targets.push(formFields);
+    newUserData.targets.push({...formFields, _id: v4()});
     dispatch(actionUpdateUserData(userAuth, newUserData));
     setShowAddTargetForm(false);
     resetFormFields();
   };
 
   return (
-    <Container component="main" maxWidth="xs">
-      <CssBaseline />
-      <Box
-        sx={{
-          marginTop: 8,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-        }}
-      >
-        <Grid container justifyContent={'space-between'}>
-          <Typography component="h1" variant="h5">
-            Add target
-          </Typography>
-          <IconButton onClick={() => setShowAddTargetForm(false)}>
-            <CloseIcon />
-          </IconButton>
-        </Grid>
-        <Box component="form" noValidate onSubmit={addTarget} sx={{mt: 3}}>
-          <Grid container spacing={2}>
-            <Grid item xs={4.75}>
-              <TextField
-                autoComplete="balanceEnd"
-                name="balanceEnd"
-                required
-                fullWidth
-                id="balanceEnd"
-                label="End Balance"
-                onChange={handleChange}
-                value={balanceEnd}
-                type="number"
-              />
-            </Grid>
-            <Grid item xs={6}>
-              <TextField
-                autoComplete="dateEnd"
-                name="dateEnd"
-                required
-                fullWidth
-                id="dateEnd"
-                label="End date"
-                onChange={handleChange}
-                value={dateEnd}
-                type="date"
-                inputProps={{min: convertDateToString(new Date())}}
-              />
-            </Grid>
-          </Grid>
-          <Button
-            type="submit"
-            fullWidth
-            variant="contained"
-            sx={{mt: 3, mb: 2}}
-          >
+    <ResponsiveFormDialog
+      actions={
+        <>
+          <Button onClick={() => setShowAddTargetForm(false)} type="button">
+            Cancel
+          </Button>
+          <Button type="submit" variant="contained">
             Add target
           </Button>
-        </Box>
-      </Box>
-    </Container>
+        </>
+      }
+      onClose={() => setShowAddTargetForm(false)}
+      onSubmit={addTarget}
+      title="Add target"
+    >
+      <Grid container spacing={2}>
+        <Grid item xs={12} sm={6}>
+          <TextField
+            autoComplete="balanceEnd"
+            name="balanceEnd"
+            required
+            fullWidth
+            id="balanceEnd"
+            label="End balance"
+            onChange={handleChange}
+            value={balanceEnd}
+            type="number"
+          />
+        </Grid>
+        <Grid item xs={12} sm={6}>
+          <TextField
+            autoComplete="dateEnd"
+            name="dateEnd"
+            required
+            fullWidth
+            id="dateEnd"
+            label="End date"
+            onChange={handleChange}
+            value={dateEnd}
+            type="date"
+            error={Boolean(dateError)}
+            helperText={dateError}
+            inputProps={{min: convertDateToString(new Date())}}
+            InputLabelProps={{shrink: true}}
+          />
+        </Grid>
+      </Grid>
+    </ResponsiveFormDialog>
   );
 };
 

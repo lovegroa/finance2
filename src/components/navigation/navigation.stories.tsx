@@ -4,13 +4,10 @@
 import type {Meta, StoryObj} from '@storybook/react';
 
 import Navigation from './navigation.component';
-import {Provider} from 'react-redux';
-import {store} from '../../store/store';
-import {BrowserRouter} from 'react-router-dom';
-import {defaultTheme} from '../../utils/themes/default.theme';
-import {ThemeProvider} from '@emotion/react';
+import StoryProvider from '../../stories/story-provider';
 const meta: Meta<typeof Navigation> = {
   component: Navigation,
+  parameters: {layout: 'fullscreen'},
 };
 
 export default meta;
@@ -23,12 +20,17 @@ type Story = StoryObj<typeof Navigation>;
  */
 export const Primary: Story = {
   render: () => (
-    <Provider store={store}>
-      <BrowserRouter>
-        <ThemeProvider theme={defaultTheme}>
-          <Navigation />
-        </ThemeProvider>
-      </BrowserRouter>
-    </Provider>
+    <StoryProvider>
+      <Navigation />
+    </StoryProvider>
+  ),
+};
+
+export const Mobile: Story = {
+  parameters: {viewport: {defaultViewport: 'mobile1'}},
+  render: () => (
+    <StoryProvider>
+      <Navigation />
+    </StoryProvider>
   ),
 };

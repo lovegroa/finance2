@@ -1,25 +1,33 @@
-//mui
-import Avatar from '@mui/material/Avatar';
-import Button from '@mui/material/Button';
-import CssBaseline from '@mui/material/CssBaseline';
-import TextField from '@mui/material/TextField';
-import Grid from '@mui/material/Grid';
-import Box from '@mui/material/Box';
-import Typography from '@mui/material/Typography';
-import Container from '@mui/material/Container';
-
-//local imports
-import Icon from '../assets/icon.png';
+import {
+  Box,
+  Button,
+  CircularProgress,
+  Divider,
+  Link,
+  Stack,
+  TextField,
+  Typography,
+} from '@mui/material';
 import {signInWithGoogleRedirect} from '../utils/firebase/firebase.utils';
 
-//package imports
 import {ChangeEvent, FormEvent, useEffect, useState} from 'react';
-import {Link} from 'react-router-dom';
+import {Link as RouterLink} from 'react-router-dom';
 import {actionCreateUser, actionGoogleSignIn} from '../store/user/user.action';
-import {useAppDispatch} from '../utils/hooks/hooks.utils';
+import {useAppDispatch, useAppSelector} from '../utils/hooks/hooks.utils';
+import {selectSignUpLoading} from '../store/user/user.slice';
+import AuthLayout from '../components/auth/auth-layout.component';
+
+const defaultFormFields = {
+  name: '',
+  email: '',
+  password: '',
+  confirmPassword: '',
+};
 
 export default function SignUp() {
   const dispatch = useAppDispatch();
+  const isLoading = useAppSelector(selectSignUpLoading);
+  const [passwordError, setPasswordError] = useState('');
 
   useEffect(() => {
     // for the google login redirect
@@ -27,14 +35,7 @@ export default function SignUp() {
       await dispatch(actionGoogleSignIn());
     };
     getRedirectResultAsync();
-  }, []);
-
-  const defaultFormFields = {
-    name: '',
-    email: '',
-    password: '',
-    confirmPassword: '',
-  };
+  }, [dispatch]);
 
   const [formFields, setFormFields] = useState(defaultFormFields);
 
@@ -42,120 +43,104 @@ export default function SignUp() {
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const {name, value} = event.target;
+    if (name === 'password' || name === 'confirmPassword') {
+      setPasswordError('');
+    }
     setFormFields({...formFields, [name]: value});
   };
 
-  const resetFormFields = () => {
-    setFormFields(defaultFormFields);
-  };
-
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (password !== confirmPassword) {
-      alert('Your passwords do not match');
+      setPasswordError('Passwords do not match');
       return;
     }
     dispatch(actionCreateUser(email, password));
-    resetFormFields();
   };
 
   return (
-    <Container component="main" maxWidth="xs">
-      <CssBaseline />
-      <Box
-        sx={{
-          marginTop: 8,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-        }}
-      >
-        <Avatar src={Icon} sx={{m: 1, bgcolor: 'secondary.main'}}></Avatar>
-        <Typography component="h1" variant="h5">
-          Sign up
-        </Typography>
-        <Box component="form" noValidate onSubmit={handleSubmit} sx={{mt: 3}}>
-          <Grid container spacing={2}>
-            <Grid item xs={12}>
-              <TextField
-                autoComplete="name"
-                name="name"
-                required
-                fullWidth
-                id="name"
-                label="Full Name"
-                autoFocus
-                onChange={handleChange}
-                value={name}
-              />
-            </Grid>
-            <Grid item xs={12}>
-              <TextField
-                required
-                fullWidth
-                id="email"
-                label="Email Address"
-                name="email"
-                autoComplete="email"
-                onChange={handleChange}
-                value={email}
-              />
-            </Grid>
-            <Grid item xs={12}>
-              <TextField
-                required
-                fullWidth
-                name="password"
-                label="Password"
-                type="password"
-                id="password"
-                autoComplete="new-password"
-                onChange={handleChange}
-                value={password}
-              />
-            </Grid>
-            <Grid item xs={12}>
-              <TextField
-                required
-                fullWidth
-                name="confirmPassword"
-                label="Confirm Password"
-                type="password"
-                id="confirm-password"
-                autoComplete="new-password"
-                onChange={handleChange}
-                value={confirmPassword}
-              />
-            </Grid>
-          </Grid>
-          <Button
-            type="submit"
+    <AuthLayout
+      subtitle="Create an account and start planning with confidence."
+      title="Create your account"
+    >
+      <Box component="form" noValidate onSubmit={handleSubmit}>
+        <Stack spacing={2}>
+          <TextField
+            autoComplete="name"
+            autoFocus
             fullWidth
-            variant="contained"
-            sx={{mt: 3, mb: 2}}
-          >
-            Sign Up
-          </Button>
+            id="name"
+            label="Full name"
+            name="name"
+            onChange={handleChange}
+            required
+            value={name}
+          />
+          <TextField
+            autoComplete="email"
+            fullWidth
+            id="email"
+            label="Email address"
+            name="email"
+            onChange={handleChange}
+            required
+            type="email"
+            value={email}
+          />
+          <TextField
+            autoComplete="new-password"
+            error={Boolean(passwordError)}
+            fullWidth
+            id="password"
+            label="Password"
+            name="password"
+            onChange={handleChange}
+            required
+            type="password"
+            value={password}
+          />
+          <TextField
+            autoComplete="new-password"
+            error={Boolean(passwordError)}
+            fullWidth
+            helperText={passwordError}
+            id="confirm-password"
+            label="Confirm password"
+            name="confirmPassword"
+            onChange={handleChange}
+            required
+            type="password"
+            value={confirmPassword}
+          />
           <Button
+            disabled={isLoading}
+            fullWidth
+            startIcon={
+              isLoading ? <CircularProgress color="inherit" size={18} /> : null
+            }
+            type="submit"
+            variant="contained"
+          >
+            {isLoading ? 'Creating account…' : 'Create account'}
+          </Button>
+          <Divider>or</Divider>
+          <Button
+            disabled={isLoading}
+            fullWidth
             onClick={signInWithGoogleRedirect}
             type="button"
-            fullWidth
-            variant="contained"
-            sx={{mt: 3, mb: 2}}
+            variant="outlined"
           >
-            Sign up with Google
+            Continue with Google
           </Button>
-          <Grid container justifyContent="flex-end">
-            <Grid item>
-              <Link to={'/login'}>
-                <Typography variant="body2">
-                  Already have an account? Sign in
-                </Typography>
-              </Link>
-            </Grid>
-          </Grid>
-        </Box>
+          <Typography textAlign="center" variant="body2">
+            Already have an account?{' '}
+            <Link component={RouterLink} fontWeight={700} to="/sign-in">
+              Sign in
+            </Link>
+          </Typography>
+        </Stack>
       </Box>
-    </Container>
+    </AuthLayout>
   );
 }

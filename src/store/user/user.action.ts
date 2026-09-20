@@ -12,6 +12,7 @@ import {
 
 import {AppDispatch} from '../store';
 import {
+  authSessionResolved,
   createUserFail,
   createUserStart,
   createUserSuccess,
@@ -26,6 +27,26 @@ import {
   signOutSuccess,
 } from './user.slice';
 import {UserType} from './user.types';
+
+export const actionRestoreUserSession =
+  (user: User | null) => async (appDispatch: AppDispatch) => {
+    if (!user) {
+      appDispatch(authSessionResolved());
+      return;
+    }
+
+    appDispatch(setUserDataStart());
+    try {
+      const userData = await getUserInfo(user);
+      if (!userData) throw new Error();
+      appDispatch(setUserDataSuccess(userData));
+      appDispatch(signInSuccess(JSON.stringify(user)));
+    } catch (error) {
+      appDispatch(setUserDataFail());
+    } finally {
+      appDispatch(authSessionResolved());
+    }
+  };
 
 export const actionSignIn =
   (email: string, password: string) => async (appDispatch: AppDispatch) => {
@@ -166,7 +187,10 @@ export const actionUpdateUserData =
     appDispatch(setUserDataStart());
     try {
       const result = await updateUserInfo(userAuth, userData);
-      if (!result) return;
+      if (!result) {
+        appDispatch(setUserDataFail());
+        return;
+      }
       appDispatch(setUserDataSuccess(result));
     } catch (error) {
       appDispatch(setUserDataFail());

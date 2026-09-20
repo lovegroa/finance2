@@ -8,7 +8,15 @@ import {
 import {Currency, UserType} from '../../store/user/user.types';
 import {actionUpdateUserData} from '../../store/user/user.action';
 
-export default function CurrencySelect() {
+type CurrencySelectProps = {
+  inverted?: boolean;
+  fullWidth?: boolean;
+};
+
+export default function CurrencySelect({
+  inverted = true,
+  fullWidth = false,
+}: CurrencySelectProps) {
   const userData = useAppSelector(selectUserData);
   const userAuth = useAppSelector(selectUserAuth);
   let currency = useAppSelector(selectCurrency);
@@ -17,7 +25,6 @@ export default function CurrencySelect() {
   if (!currency) currency = 'GBP';
 
   const updateCurrency = async (event: SelectChangeEvent<string>) => {
-    event.preventDefault();
     if (!userAuth) return;
     const newUserData = JSON.parse(JSON.stringify(userData)) as UserType;
     newUserData.currency = event.target.value as Currency;
@@ -25,28 +32,32 @@ export default function CurrencySelect() {
   };
 
   return (
-    <div>
-      <FormControl>
-        <Select
-          value={currency}
-          onChange={updateCurrency}
-          inputProps={{'aria-label': 'Without label'}}
-          sx={{
-            color: 'white',
-            border: 'none',
-            '& fieldset': {
-              border: 'none',
-            },
-            '& svg': {
-              fill: 'white', // Hide the default dropdown arrow
-            },
-          }}
-        >
-          <MenuItem value={'GBP'}>GBP</MenuItem>
-          <MenuItem value={'USD'}>USD</MenuItem>
-          <MenuItem value={'JPY'}>JPY</MenuItem>
-        </Select>
-      </FormControl>
-    </div>
+    <FormControl fullWidth={fullWidth} size="small">
+      <Select
+        value={currency}
+        onChange={updateCurrency}
+        inputProps={{'aria-label': 'Display currency'}}
+        sx={
+          inverted
+            ? {
+                color: 'common.white',
+                '& fieldset': {
+                  borderColor: 'transparent',
+                },
+                '&:hover fieldset': {
+                  borderColor: 'rgba(255, 255, 255, 0.5)',
+                },
+                '& svg': {
+                  color: 'common.white',
+                },
+              }
+            : undefined
+        }
+      >
+        <MenuItem value="GBP">GBP</MenuItem>
+        <MenuItem value="USD">USD</MenuItem>
+        <MenuItem value="JPY">JPY</MenuItem>
+      </Select>
+    </FormControl>
   );
 }
