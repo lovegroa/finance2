@@ -13,7 +13,6 @@ type Props = {
   setCurrentTransaction: React.Dispatch<
     React.SetStateAction<UserType['transactions'][0] | undefined>
   >;
-  setShowAddTransactionForm: React.Dispatch<React.SetStateAction<boolean>>;
   account: Account;
   frequencyTab: number;
   setFrequencyTab: Dispatch<React.SetStateAction<number>>;
@@ -21,7 +20,6 @@ type Props = {
 
 export default function FrequencyTabs({
   setCurrentTransaction,
-  setShowAddTransactionForm,
   account,
   frequencyTab,
   setFrequencyTab,
@@ -36,20 +34,33 @@ export default function FrequencyTabs({
     <Box sx={{width: '100%'}}>
       <Box sx={{borderBottom: 1, borderColor: 'divider'}}>
         <Tabs
-          value={frequencyTab}
-          onChange={handleChange}
+          allowScrollButtonsMobile
           aria-label={'frequency-tabs'}
+          onChange={handleChange}
+          scrollButtons="auto"
+          value={frequencyTab}
+          variant="scrollable"
         >
-          {frequencies.map(frequency => (
-            <Tab key={frequency} label={frequency} />
+          {frequencies.map((frequency, index) => (
+            <Tab
+              aria-controls={`frequency-tabpanel-${index}`}
+              id={`frequency-tab-${index}`}
+              key={frequency}
+              label={frequency}
+              sx={{textTransform: 'capitalize'}}
+            />
           ))}
         </Tabs>
       </Box>
       {frequencies.map((frequency, index) => (
-        <TransactionTab key={frequency} value={frequencyTab} index={index}>
+        <TransactionTab
+          idPrefix="frequency"
+          index={index}
+          key={frequency}
+          value={frequencyTab}
+        >
           <TransactionsTable
             setCurrentTransaction={setCurrentTransaction}
-            setShowAddTransactionForm={setShowAddTransactionForm}
             account={account}
             frequency={frequency}
           />

@@ -18,23 +18,18 @@ import {
 import {Transaction, UserType} from '../../store/user/user.types';
 import {useAppDispatch, useAppSelector} from '../../utils/hooks/hooks.utils';
 import {
-  Box,
   Button,
   Checkbox,
-  Container,
-  CssBaseline,
   FormControl,
   FormControlLabel,
   Grid,
-  IconButton,
   InputLabel,
   MenuItem,
   Select,
   SelectChangeEvent,
   TextField,
-  Typography,
 } from '@mui/material';
-import CloseIcon from '@mui/icons-material/Close';
+import ResponsiveFormDialog from '../generic/responsive-form-dialog.component';
 
 type ChildProps = {
   setCurrentTransaction: Dispatch<SetStateAction<Transaction | undefined>>;
@@ -89,7 +84,16 @@ const UpdateTransactionForm: FC<ChildProps> = ({
 
   const handleSelectChange = (event: SelectChangeEvent<string>) => {
     const {name, value} = event.target;
-    setFormFields({...formFields, [name]: value});
+    if (name === 'frequency' && value === 'once') {
+      setFormFields({
+        ...formFields,
+        [name]: value,
+        endDate: startDate,
+        noEndDate: false,
+      });
+    } else {
+      setFormFields({...formFields, [name]: value});
+    }
   };
 
   const updateTransaction = async (event: FormEvent<HTMLFormElement>) => {
@@ -100,7 +104,13 @@ const UpdateTransactionForm: FC<ChildProps> = ({
       return transaction.id === formFields.id;
     });
     if (index === -1) return;
-    newUserData.transactions[index] = formFields;
+    const transaction = {...formFields};
+    if (transaction.noEndDate) delete transaction.endDate;
+    if (transaction.frequency === 'once') {
+      transaction.endDate = transaction.startDate;
+      transaction.noEndDate = false;
+    }
+    newUserData.transactions[index] = transaction;
     dispatch(actionUpdateUserData(userAuth, newUserData));
     setCurrentTransaction(undefined);
   };
@@ -117,179 +127,164 @@ const UpdateTransactionForm: FC<ChildProps> = ({
   };
 
   return (
-    <Container component="main" maxWidth="xs">
-      <CssBaseline />
-      <Box
-        sx={{
-          marginTop: 8,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-        }}
-      >
-        <Grid container justifyContent={'space-between'}>
-          <Typography component="h1" variant="h5">
-            Edit transaction
-          </Typography>
-          <IconButton onClick={() => setCurrentTransaction(undefined)}>
-            <CloseIcon />
-          </IconButton>
-        </Grid>
-        <Box component="form" onSubmit={updateTransaction} sx={{mt: 3}}>
-          <Grid container spacing={2}>
-            <Grid item xs={12}>
-              <TextField
-                autoComplete="transaction name"
-                name="name"
-                required
-                fullWidth
-                id="name"
-                label="Transaction name"
-                onChange={handleChange}
-                value={name}
-              />
-            </Grid>
-            <Grid item xs={6}>
-              <TextField
-                autoComplete="amount"
-                name="amount"
-                required
-                fullWidth
-                id="amount"
-                label="Amount"
-                onChange={handleChange}
-                value={amount}
-                type="number"
-              />
-            </Grid>
-            <Grid item xs={6}>
-              <FormControl fullWidth>
-                <InputLabel id="TransactionType">Transaction type</InputLabel>
-                <Select
-                  labelId="transactionType"
-                  id="transactionType"
-                  value={transactionType}
-                  label="Transaction type"
-                  onChange={handleSelectChange}
-                  name="transactionType"
-                >
-                  <MenuItem value={'debit'}>Debit</MenuItem>
-                  <MenuItem value={'credit'}>Credit</MenuItem>
-                </Select>
-              </FormControl>
-            </Grid>
-            <Grid item xs={6}>
-              <FormControl fullWidth>
-                <InputLabel id="frequency">Frequency</InputLabel>
-                <Select
-                  labelId="frequency"
-                  id="frequency"
-                  value={frequency}
-                  label="Frequency"
-                  onChange={handleSelectChange}
-                  name="frequency"
-                >
-                  {Array.from(frequencies).map(frequency => (
-                    <MenuItem
-                      sx={{textTransform: 'capitalize'}}
-                      value={frequency}
-                    >
-                      {frequency}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-            </Grid>
-            <Grid item xs={6}>
-              <FormControl fullWidth>
-                <InputLabel id="accountId">Account</InputLabel>
-                <Select
-                  labelId="accountId"
-                  id="accountId"
-                  value={accountId}
-                  label="Account"
-                  onChange={handleSelectChange}
-                  name="accountId"
-                >
-                  {accounts.map(account => (
-                    <MenuItem key={account.id} value={account.id}>
-                      {account.name}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-            </Grid>
-            <Grid item xs={6}>
-              <TextField
-                autoComplete="start date"
-                name="startDate"
-                required
-                fullWidth
-                id="startDate"
-                label="Start date"
-                onChange={handleChange}
-                value={startDate}
-                type="date"
-              />
-            </Grid>
-            {frequency !== 'once' ? (
-              <>
-                {!noEndDate ? (
-                  <Grid item xs={6}>
-                    <TextField
-                      autoComplete="end date"
-                      name="endDate"
-                      required
-                      fullWidth
-                      id="endDate"
-                      label="End date"
-                      onChange={handleChange}
-                      value={endDate}
-                      type="date"
-                    />
-                  </Grid>
-                ) : (
-                  <></>
-                )}
-
-                <Grid item xs={12}>
-                  <FormControlLabel
-                    control={
-                      <Checkbox
-                        onChange={handleChange}
-                        checked={noEndDate}
-                        name="noEndDate"
-                      />
-                    }
-                    label="No end date"
-                  />
-                </Grid>
-              </>
-            ) : (
-              <></>
-            )}
-          </Grid>
+    <ResponsiveFormDialog
+      actions={
+        <>
+          <Button color="error" onClick={deleteTransaction} type="button">
+            Delete transaction
+          </Button>
           <Button
-            type="submit"
-            fullWidth
-            variant="contained"
-            sx={{mt: 3, mb: 2}}
+            onClick={() => setCurrentTransaction(undefined)}
+            type="button"
           >
+            Cancel
+          </Button>
+          <Button type="submit" variant="contained">
             Update transaction
           </Button>
-          <Button
-            type="button"
+        </>
+      }
+      onClose={() => setCurrentTransaction(undefined)}
+      onSubmit={updateTransaction}
+      title="Edit transaction"
+    >
+      <Grid container spacing={2}>
+        <Grid item xs={12}>
+          <TextField
+            autoComplete="transaction name"
+            name="name"
+            required
             fullWidth
-            variant="contained"
-            sx={{mt: 3, mb: 2}}
-            onClick={deleteTransaction}
-            color="error"
-          >
-            Delete Transaction
-          </Button>
-        </Box>
-      </Box>
-    </Container>
+            id="name"
+            label="Transaction name"
+            onChange={handleChange}
+            value={name}
+          />
+        </Grid>
+        <Grid item xs={12} sm={6}>
+          <TextField
+            autoComplete="amount"
+            name="amount"
+            required
+            fullWidth
+            id="amount"
+            label="Amount"
+            onChange={handleChange}
+            value={amount}
+            type="number"
+            inputProps={{min: 0, step: 'any'}}
+          />
+        </Grid>
+        <Grid item xs={12} sm={6}>
+          <FormControl fullWidth>
+            <InputLabel id="transaction-type-label">
+              Transaction type
+            </InputLabel>
+            <Select
+              labelId="transaction-type-label"
+              id="transactionType"
+              value={transactionType}
+              label="Transaction type"
+              onChange={handleSelectChange}
+              name="transactionType"
+            >
+              <MenuItem value={'debit'}>Debit</MenuItem>
+              <MenuItem value={'credit'}>Credit</MenuItem>
+            </Select>
+          </FormControl>
+        </Grid>
+        <Grid item xs={12} sm={6}>
+          <FormControl fullWidth>
+            <InputLabel id="frequency">Frequency</InputLabel>
+            <Select
+              labelId="frequency"
+              id="frequency"
+              value={frequency}
+              label="Frequency"
+              onChange={handleSelectChange}
+              name="frequency"
+            >
+              {Array.from(frequencies).map(frequency => (
+                <MenuItem
+                  key={frequency}
+                  sx={{textTransform: 'capitalize'}}
+                  value={frequency}
+                >
+                  {frequency}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+        </Grid>
+        <Grid item xs={12} sm={6}>
+          <FormControl fullWidth>
+            <InputLabel id="accountId">Account</InputLabel>
+            <Select
+              labelId="accountId"
+              id="accountId"
+              value={accountId}
+              label="Account"
+              onChange={handleSelectChange}
+              name="accountId"
+            >
+              {accounts.map(account => (
+                <MenuItem key={account.id} value={account.id}>
+                  {account.name}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+        </Grid>
+        <Grid item xs={12} sm={6}>
+          <TextField
+            autoComplete="start date"
+            name="startDate"
+            required
+            fullWidth
+            id="startDate"
+            label="Start date"
+            onChange={handleChange}
+            value={startDate}
+            type="date"
+            InputLabelProps={{shrink: true}}
+          />
+        </Grid>
+        {frequency !== 'once' ? (
+          <>
+            {!noEndDate ? (
+              <Grid item xs={12} sm={6}>
+                <TextField
+                  autoComplete="end date"
+                  name="endDate"
+                  required
+                  fullWidth
+                  id="endDate"
+                  label="End date"
+                  onChange={handleChange}
+                  value={endDate}
+                  type="date"
+                  inputProps={{min: startDate}}
+                  InputLabelProps={{shrink: true}}
+                />
+              </Grid>
+            ) : null}
+
+            <Grid item xs={12}>
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    onChange={handleChange}
+                    checked={noEndDate}
+                    name="noEndDate"
+                  />
+                }
+                label="No end date"
+              />
+            </Grid>
+          </>
+        ) : null}
+      </Grid>
+    </ResponsiveFormDialog>
   );
 };
 

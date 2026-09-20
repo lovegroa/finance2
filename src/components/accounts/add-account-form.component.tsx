@@ -10,24 +10,19 @@ import {UserType} from '../../store/user/user.types';
 import {useAppDispatch, useAppSelector} from '../../utils/hooks/hooks.utils';
 import {v4} from 'uuid';
 import {
-  Box,
   Button,
   Checkbox,
-  Container,
-  CssBaseline,
   FormControl,
   FormControlLabel,
   FormGroup,
   Grid,
-  IconButton,
   InputLabel,
   MenuItem,
   Select,
   SelectChangeEvent,
   TextField,
-  Typography,
 } from '@mui/material';
-import CloseIcon from '@mui/icons-material/Close';
+import ResponsiveFormDialog from '../generic/responsive-form-dialog.component';
 
 type ChildProps = {
   setShowAddAccountForm: React.Dispatch<React.SetStateAction<boolean>>;
@@ -94,145 +89,131 @@ const AddAccountForm: React.FC<ChildProps> = ({setShowAddAccountForm}) => {
   };
 
   return (
-    <Container component="main" maxWidth="xs">
-      <CssBaseline />
-      <Box
-        sx={{
-          marginTop: 8,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-        }}
-      >
-        <Grid container justifyContent={'space-between'}>
-          <Typography component="h1" variant="h5">
-            Add account
-          </Typography>
-          <IconButton onClick={() => setShowAddAccountForm(false)}>
-            <CloseIcon />
-          </IconButton>
-        </Grid>
-        <Box component="form" noValidate onSubmit={addAccount} sx={{mt: 3}}>
-          <Grid container spacing={2}>
-            <Grid item xs={12}>
-              <TextField
-                autoComplete="account name"
-                name="name"
-                required
-                fullWidth
-                id="name"
-                label="Account name"
-                onChange={handleChange}
-                value={name}
-              />
-            </Grid>
-            <Grid item xs={6}>
-              <FormControl fullWidth>
-                <InputLabel id="accountType">Account type</InputLabel>
-                <Select
-                  labelId="accountType"
-                  id="accountType"
-                  value={accountType}
-                  label="Account type"
-                  onChange={handleSelectChange}
-                  name="accountType"
-                >
-                  <MenuItem value={'debit'}>Debit</MenuItem>
-                  <MenuItem value={'credit'}>Credit</MenuItem>
-                </Select>
-              </FormControl>
-            </Grid>
-            <Grid item xs={6}>
-              <TextField
-                autoComplete="color"
-                name="color"
-                fullWidth
-                id="color"
-                label="Account color"
-                onChange={handleChange}
-                value={color}
-                type="color"
-              />
-            </Grid>
-            <Grid item xs={2.5}>
-              <FormControl fullWidth>
-                <InputLabel id="currency">CCY</InputLabel>
-                <Select
-                  labelId="currency"
-                  id="currency"
-                  value={currency}
-                  label="Currency"
-                  onChange={handleSelectChange}
-                  name="currency"
-                >
-                  <MenuItem value={'USD'}>$</MenuItem>
-                  <MenuItem value={'GBP'}>£</MenuItem>
-                  <MenuItem value={'JPY'}>¥</MenuItem>
-                </Select>
-              </FormControl>
-            </Grid>
-            <Grid item xs={4.75}>
-              <TextField
-                autoComplete="balance"
-                name="balance"
-                required
-                fullWidth
-                id="balance"
-                label="Balance"
-                onChange={handleChange}
-                value={balance}
-                type="number"
-              />
-            </Grid>
-            <Grid item xs={4.75}>
-              <TextField
-                autoComplete="balanceLimit"
-                name="balanceLimit"
-                required
-                fullWidth
-                id="balanceLimit"
-                label={accountType === 'debit' ? 'Min balance' : 'Credit limit'}
-                onChange={handleChange}
-                value={balanceLimit}
-                type="number"
-              />
-            </Grid>
-            <Grid item xs={12}>
-              <FormGroup>
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      onChange={handleChange}
-                      checked={isPriority}
-                      name="isPriority"
-                    />
-                  }
-                  label="Priority account"
-                />
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      onChange={handleChange}
-                      checked={includeInCalculations}
-                      name="includeInCalculations"
-                    />
-                  }
-                  label="Include in calculations"
-                />
-              </FormGroup>
-            </Grid>
-          </Grid>
-          <Button
-            type="submit"
-            fullWidth
-            variant="contained"
-            sx={{mt: 3, mb: 2}}
-          >
+    <ResponsiveFormDialog
+      actions={
+        <>
+          <Button onClick={() => setShowAddAccountForm(false)} type="button">
+            Cancel
+          </Button>
+          <Button type="submit" variant="contained">
             Add account
           </Button>
-        </Box>
-      </Box>
-    </Container>
+        </>
+      }
+      onClose={() => setShowAddAccountForm(false)}
+      onSubmit={addAccount}
+      title="Add account"
+    >
+      <Grid container spacing={2}>
+        <Grid item xs={12}>
+          <TextField
+            autoComplete="account name"
+            name="name"
+            required
+            fullWidth
+            id="name"
+            label="Account name"
+            onChange={handleChange}
+            value={name}
+          />
+        </Grid>
+        <Grid item xs={12} sm={6}>
+          <FormControl fullWidth>
+            <InputLabel id="accountType">Account type</InputLabel>
+            <Select
+              labelId="accountType"
+              id="accountType"
+              value={accountType}
+              label="Account type"
+              onChange={handleSelectChange}
+              name="accountType"
+            >
+              <MenuItem value={'debit'}>Debit</MenuItem>
+              <MenuItem value={'credit'}>Credit</MenuItem>
+            </Select>
+          </FormControl>
+        </Grid>
+        <Grid item xs={12} sm={6}>
+          <TextField
+            autoComplete="color"
+            name="color"
+            fullWidth
+            id="color"
+            label="Account color"
+            onChange={handleChange}
+            value={color}
+            type="color"
+          />
+        </Grid>
+        <Grid item xs={12} sm={4}>
+          <FormControl fullWidth>
+            <InputLabel id="currency">CCY</InputLabel>
+            <Select
+              labelId="currency"
+              id="currency"
+              value={currency}
+              label="Currency"
+              onChange={handleSelectChange}
+              name="currency"
+            >
+              <MenuItem value={'USD'}>$</MenuItem>
+              <MenuItem value={'GBP'}>£</MenuItem>
+              <MenuItem value={'JPY'}>¥</MenuItem>
+            </Select>
+          </FormControl>
+        </Grid>
+        <Grid item xs={12} sm={4}>
+          <TextField
+            autoComplete="balance"
+            name="balance"
+            required
+            fullWidth
+            id="balance"
+            label="Balance"
+            onChange={handleChange}
+            value={balance}
+            type="number"
+          />
+        </Grid>
+        <Grid item xs={12} sm={4}>
+          <TextField
+            autoComplete="balanceLimit"
+            name="balanceLimit"
+            required
+            fullWidth
+            id="balanceLimit"
+            label={accountType === 'debit' ? 'Min balance' : 'Credit limit'}
+            onChange={handleChange}
+            value={balanceLimit}
+            type="number"
+          />
+        </Grid>
+        <Grid item xs={12}>
+          <FormGroup>
+            <FormControlLabel
+              control={
+                <Checkbox
+                  onChange={handleChange}
+                  checked={isPriority}
+                  name="isPriority"
+                />
+              }
+              label="Priority account"
+            />
+            <FormControlLabel
+              control={
+                <Checkbox
+                  onChange={handleChange}
+                  checked={includeInCalculations}
+                  name="includeInCalculations"
+                />
+              }
+              label="Include in calculations"
+            />
+          </FormGroup>
+        </Grid>
+      </Grid>
+    </ResponsiveFormDialog>
   );
 };
 

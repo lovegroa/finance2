@@ -1,71 +1,72 @@
 import {useState} from 'react';
 import {UserType} from '../store/user/user.types';
-import {Box, Button, Typography} from '@mui/material';
+import {Container, Paper, Typography} from '@mui/material';
 import TargetsTable from '../components/targets/targets-table.component';
 import AddTargetForm from '../components/targets/add-target-form.component';
 import UpdateTargetForm from '../components/targets/update-target-form.component';
 import {useAppSelector} from '../utils/hooks/hooks.utils';
 import {selectEnhancedTargets, selectTargets} from '../store/user/user.slice';
+import PageHeader from '../components/generic/page-header.component';
 
 const Targets: React.FC = () => {
   const [showAddTargetForm, setShowAddTargetForm] = useState(false);
-  const [currenTarget, setCurrentTarget] = useState<UserType['targets'][0]>();
+  const [currentTarget, setCurrentTarget] = useState<UserType['targets'][0]>();
   const enhancedTargets = useAppSelector(selectEnhancedTargets);
   const targets = useAppSelector(selectTargets);
 
-  if (showAddTargetForm) {
-    return (
-      <AddTargetForm
-        setShowAddTargetForm={setShowAddTargetForm}
-        enhancedTargets={enhancedTargets}
+  return (
+    <Container disableGutters maxWidth="xl">
+      <PageHeader
+        actionLabel="Add target"
+        description="Plan an end balance and see how much is available each day."
+        onAction={() => setShowAddTargetForm(true)}
+        title="Targets"
       />
-    );
-  }
 
-  console.log(targets);
-  console.log(enhancedTargets);
-
-  if (!targets.length) {
-    return (
-      <>
-        <Box
+      {!targets.length ? (
+        <Paper
+          elevation={0}
           sx={{
+            alignItems: 'center',
+            border: 1,
+            borderColor: 'divider',
             display: 'flex',
             flexDirection: 'column',
-            alignItems: 'center',
             justifyContent: 'center',
-            height: '100%',
-            width: '100%',
+            minHeight: 280,
+            p: 3,
+            textAlign: 'center',
           }}
         >
-          <Typography>Add a target to get started</Typography>
-          <Button
-            type="button"
-            variant="contained"
-            sx={{mt: 3, mb: 2}}
-            onClick={() => setShowAddTargetForm(true)}
-          >
-            Add target
-          </Button>
-        </Box>
-      </>
-    );
-  }
+          <Typography component="h2" variant="h3">
+            Add a target to get started
+          </Typography>
+          <Typography color="text.secondary" sx={{mt: 1}}>
+            Your first target turns account balances into a daily plan.
+          </Typography>
+        </Paper>
+      ) : (
+        <Paper
+          elevation={0}
+          sx={{border: 1, borderColor: 'divider', overflow: 'hidden'}}
+        >
+          <TargetsTable setCurrentTarget={setCurrentTarget} />
+        </Paper>
+      )}
 
-  if (currenTarget) {
-    return (
-      <UpdateTargetForm
-        currentTarget={currenTarget}
-        setCurrentTarget={setCurrentTarget}
-      />
-    );
-  }
-
-  return (
-    <TargetsTable
-      setCurrentTarget={setCurrentTarget}
-      setShowAddTargetForm={setShowAddTargetForm}
-    />
+      {showAddTargetForm ? (
+        <AddTargetForm
+          setShowAddTargetForm={setShowAddTargetForm}
+          enhancedTargets={enhancedTargets}
+        />
+      ) : null}
+      {currentTarget ? (
+        <UpdateTargetForm
+          currentTarget={currentTarget}
+          setCurrentTarget={setCurrentTarget}
+        />
+      ) : null}
+    </Container>
   );
 };
 

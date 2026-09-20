@@ -4,13 +4,10 @@
 import type {Meta, StoryObj} from '@storybook/react';
 
 import TargetTransactionsLightbox from './target-transactions-lightbox.component';
-import {Provider} from 'react-redux';
-import {store} from '../../store/store';
-import {BrowserRouter} from 'react-router-dom';
-import {defaultTheme} from '../../utils/themes/default.theme';
-import {ThemeProvider} from '@emotion/react';
+import StoryProvider from '../../stories/story-provider';
 const meta: Meta<typeof TargetTransactionsLightbox> = {
   component: TargetTransactionsLightbox,
+  parameters: {layout: 'fullscreen'},
 };
 
 export default meta;
@@ -23,16 +20,33 @@ type Story = StoryObj<typeof TargetTransactionsLightbox>;
  */
 export const Primary: Story = {
   render: () => (
-    <Provider store={store}>
-      <BrowserRouter>
-        <ThemeProvider theme={defaultTheme}>
-          <TargetTransactionsLightbox
-            setTransactions={() => undefined}
-            transactions={[]}
-            currency="GBP"
-          />
-        </ThemeProvider>
-      </BrowserRouter>
-    </Provider>
+    <StoryProvider>
+      <TargetTransactionsLightbox
+        setTransactions={() => undefined}
+        transactions={[
+          {
+            accountId: 'current-account',
+            amount: 1250,
+            date: '2026-10-01',
+            id: 'rent',
+            name: 'Rent',
+            transactionType: 'debit',
+          },
+          {
+            accountId: 'current-account',
+            amount: 2600,
+            date: '2026-10-03',
+            id: 'salary',
+            name: 'Salary',
+            transactionType: 'credit',
+          },
+        ]}
+      />
+    </StoryProvider>
   ),
+};
+
+export const Mobile: Story = {
+  ...Primary,
+  parameters: {viewport: {defaultViewport: 'mobile1'}},
 };

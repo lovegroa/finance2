@@ -1,6 +1,6 @@
 import {Account, Target, Transaction} from '../../store/user/user.types';
 import {ChartDataset, Point} from 'chart.js';
-import {AccountTotals} from '../../store/user/user.slice';
+import type {AccountTotals} from '../../store/user/user.slice';
 
 import {
   startOfDay,
@@ -13,10 +13,48 @@ import {
   format,
   min,
   parseISO,
+  differenceInCalendarDays,
+  isValid,
 } from 'date-fns';
 
 export const convertDateToString = (date: Date): string => {
   return format(date, 'yyyy-MM-dd');
+};
+
+export const isDateOnOrAfterToday = (
+  date: string,
+  today = new Date()
+): boolean => {
+  const parsedDate = parseISO(date);
+  return (
+    isValid(parsedDate) && !isBefore(startOfDay(parsedDate), startOfDay(today))
+  );
+};
+
+export const getInclusiveCalendarDays = (
+  dateBegin: Date,
+  dateEnd: Date
+): number => {
+  if (!isValid(dateBegin) || !isValid(dateEnd)) return 0;
+
+  return Math.max(
+    0,
+    differenceInCalendarDays(startOfDay(dateEnd), startOfDay(dateBegin)) + 1
+  );
+};
+
+export const getSpendingAccountId = (
+  accounts: Account[]
+): string | undefined => {
+  const calculatedAccounts = accounts.filter(
+    account => account.includeInCalculations
+  );
+
+  return (
+    calculatedAccounts.find(account => account.isPriority)?.id ??
+    calculatedAccounts.find(account => account.accountType === 'debit')?.id ??
+    calculatedAccounts[0]?.id
+  );
 };
 
 export const generateLabels = (dateEnd: Date, dateBegin: Date) => {
@@ -82,7 +120,7 @@ export const generateAccountData = (
         }
         return acc;
       }, 0);
-    balance -= amount;
+    balance += account.accountType === 'credit' ? amount : -amount;
     return balance;
   });
 };
@@ -145,8 +183,6 @@ export const listIndividualTransactions = (
 ): IndividualTransaction[] => {
   const result: IndividualTransaction[] = [];
 
-  console.log(transaction);
-
   let currentDate = parseISO(transaction.startDate);
   const originalDate = parseISO(transaction.startDate);
 
@@ -197,11 +233,10 @@ export const listIndividualTransactions = (
         breakLoop = true;
         break;
       default:
+        breakLoop = true;
         break;
     }
   }
-
-  console.log(transaction.name, result);
 
   return result;
 };
@@ -305,14 +340,14 @@ export const enhanceTargets = (
 ): EnhancedTargets[] => {
   const result: EnhancedTargets[] = [];
   //remove all targets that have expired
-  const validTargets = targets.filter(
-    target => parseISO(target.dateEnd) >= new Date()
+  const validTargets = targets.filter(target =>
+    isDateOnOrAfterToday(target.dateEnd)
   );
 
   const finalDateEnd = validTargets.reduce((acc, {dateEnd}) => {
     if (parseISO(dateEnd) > acc) acc = parseISO(dateEnd);
     return acc;
-  }, new Date());
+  }, startOfDay(new Date()));
 
   //generates all the transactions for all currencies
   const individualTransactions = createTransactions(
@@ -320,6 +355,15 @@ export const enhanceTargets = (
     accounts,
     finalDateEnd
   );
+  const calculatedAccountIds = new Set(
+    accounts
+      .filter(account => account.includeInCalculations)
+      .map(account => account.id)
+  );
+  const calculatedTransactions = individualTransactions.filter(transaction =>
+    calculatedAccountIds.has(transaction.accountId)
+  );
+  const spendingAccountId = getSpendingAccountId(accounts);
 
   const calc = (
     targetIndex: number,
@@ -333,14 +377,15 @@ export const enhanceTargets = (
     accountInfo?: {
       accountIndex: number;
       accountId: string;
-      isPriority: boolean;
+      accountType: Account['accountType'];
+      isSpendingAccount: boolean;
       cashPerDay: number;
       balance: number;
     }
   ): EnhancedTarget => {
     let balanceBegin = 0;
     let tempTransactions: IndividualTransaction[] = [];
-    let dateBegin = new Date();
+    let dateBegin = startOfDay(new Date());
 
     if (!targetIndex) {
       if (accountInfo) {
@@ -374,19 +419,23 @@ export const enhanceTargets = (
     }
 
     // Get the duration of the target in days (inclusive)
-    const dateDifference = dateEnd.getTime() - dateBegin.getTime();
-    const days = Math.ceil(dateDifference / (1000 * 3600 * 24)) + 1;
+    const days = getInclusiveCalendarDays(dateBegin, dateEnd);
 
     const {totalCredit, totalDebit} = totalTransactions(tempTransactions);
 
-    const dates = generateLabels(dateEnd, dateBegin);
+    const dates = days ? generateLabels(dateEnd, dateBegin) : [];
 
     let balanceDisposable = 0;
     let cashPerDay = 0;
-    if (accountInfo) {
-      cashPerDay = accountInfo.isPriority ? accountInfo.cashPerDay : 0;
+    if (!days) {
+      if (accountInfo) balanceEnd = balanceBegin;
+    } else if (accountInfo) {
+      cashPerDay = accountInfo.isSpendingAccount ? accountInfo.cashPerDay : 0;
       balanceDisposable = cashPerDay * days;
-      balanceEnd = balanceBegin + totalCredit - totalDebit - balanceDisposable;
+      balanceEnd =
+        accountInfo.accountType === 'credit'
+          ? balanceBegin - totalCredit + totalDebit + balanceDisposable
+          : balanceBegin + totalCredit - totalDebit - balanceDisposable;
     } else {
       balanceDisposable = balanceBegin + totalCredit - totalDebit - balanceEnd;
       cashPerDay = balanceDisposable / days;
@@ -412,7 +461,10 @@ export const enhanceTargets = (
           return acc;
         }, 0);
 
-      balanceRunning -= amount + cashPerDay;
+      balanceRunning +=
+        accountInfo?.accountType === 'credit'
+          ? amount + cashPerDay
+          : -amount - cashPerDay;
       return balanceRunning;
     });
 
@@ -444,7 +496,7 @@ export const enhanceTargets = (
       const dateEnd = parseISO(target.dateEnd);
       const total = calc(
         targetIndex,
-        individualTransactions,
+        calculatedTransactions,
         dateEnd,
         validTargets,
         balanceEnd,
@@ -454,7 +506,7 @@ export const enhanceTargets = (
       );
 
       const accountsArray: EnhancedTarget[] = accounts.map(
-        ({name, id, isPriority, balance}, accountIndex) => {
+        ({name, id, accountType, balance}, accountIndex) => {
           return calc(
             targetIndex,
             individualTransactions,
@@ -467,7 +519,8 @@ export const enhanceTargets = (
             {
               accountIndex,
               accountId: id,
-              isPriority,
+              accountType,
+              isSpendingAccount: id === spendingAccountId,
               cashPerDay: total.cashPerDay,
               balance: Number(balance),
             }

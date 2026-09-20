@@ -1,5 +1,12 @@
-import Navigation from '../components/navigation/navigation.component';
-import {Box, Paper} from '@mui/material';
+import {
+  Box,
+  Button,
+  CircularProgress,
+  Container,
+  Paper,
+  Stack,
+  Typography,
+} from '@mui/material';
 import {useAppSelector} from '../utils/hooks/hooks.utils';
 import {
   selectEnhancedTargets,
@@ -13,74 +20,122 @@ import {TargetSelect} from '../components/homepage/target-select.component';
 
 const Homepage: React.FC = () => {
   const targets = useAppSelector(selectEnhancedTargets);
-  const [currentTargetId, setCurrentTargetId] = useState(targets[0]?._id);
-  console.log('targets', targets);
+  const [currentTargetId, setCurrentTargetId] = useState<string | undefined>(
+    targets[0]?._id
+  );
   const navigate = useNavigate();
   const isLoading = useAppSelector(selectIsUserDataLoading);
 
   useEffect(() => {
     if (!targets.length && !isLoading) {
       navigate('/targets');
+      return;
     }
-  }, [targets]);
 
-  if (!targets.length) return <></>;
+    if (
+      targets.length &&
+      !targets.some(target => target._id === currentTargetId)
+    ) {
+      setCurrentTargetId(targets[0]._id);
+    }
+  }, [currentTargetId, isLoading, navigate, targets]);
 
-  const currentTarget = targets.filter(
-    target => target._id === currentTargetId
-  )[0];
-
-  const validTarget = !!targets.filter(target => target._id === currentTargetId)
-    .length;
-
-  if (!validTarget) {
-    setCurrentTargetId(targets[0]._id);
+  if (isLoading) {
     return (
-      <div className="container">
-        <Navigation></Navigation>
-        <Box
-          component="main"
-          sx={{
-            flexGrow: 1,
-            py: 8,
-          }}
-        >
-          <p>Target not found</p>
-        </Box>
-      </div>
+      <Box
+        aria-label="Loading dashboard"
+        sx={{
+          alignItems: 'center',
+          display: 'flex',
+          justifyContent: 'center',
+          minHeight: '60dvh',
+        }}
+      >
+        <CircularProgress />
+      </Box>
     );
   }
 
-  if (!currentTargetId) return <></>;
+  if (!targets.length) {
+    return (
+      <Stack
+        alignItems="center"
+        justifyContent="center"
+        spacing={2}
+        sx={{minHeight: '60dvh', textAlign: 'center'}}
+      >
+        <Typography component="h1" variant="h2">
+          Create your first target
+        </Typography>
+        <Typography color="text.secondary">
+          Add a target to start planning your available cash.
+        </Typography>
+        <Button onClick={() => navigate('/targets')} variant="contained">
+          Go to targets
+        </Button>
+      </Stack>
+    );
+  }
+
+  const currentTarget = targets.find(target => target._id === currentTargetId);
+
+  if (!currentTargetId || !currentTarget) {
+    return null;
+  }
 
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        padding: '1rem',
-        flexDirection: {xs: 'column-reverse', md: 'row'},
-        gap: '1rem',
-        justifyContent: 'space-between',
-        minHeight: 'calc(100vh - 60px - 2rem)',
-        width: '100%',
-      }}
-    >
-      <Paper
+    <Container disableGutters maxWidth="xl">
+      <Stack spacing={0.5} sx={{mb: {xs: 2, md: 3}}}>
+        <Typography component="h1" variant="h1">
+          Overview
+        </Typography>
+        <Typography color="text.secondary">
+          See how your current plan is tracking.
+        </Typography>
+      </Stack>
+
+      <Box
         sx={{
-          width: {xs: '100%', md: '45%'},
-          padding: '20px',
+          alignItems: 'stretch',
+          display: 'grid',
+          gap: {xs: 2, md: 3},
+          gridTemplateColumns: {xs: 'minmax(0, 1fr)', md: '1.2fr 0.8fr'},
         }}
       >
-        <TransactionsTable targetId={currentTargetId} />
-      </Paper>
-      <Paper sx={{width: {xs: '100%', md: '55%'}, padding: '20px'}}>
-        <TargetSelect
-          currentTargetId={currentTargetId}
-          setCurrentTargetId={setCurrentTargetId}
-        />
-        <InfoChart currentTarget={currentTarget} />
-      </Paper>
-    </Box>
+        <Paper
+          elevation={0}
+          sx={{
+            border: 1,
+            borderColor: 'divider',
+            minWidth: 0,
+            p: {xs: 2, sm: 2.5, md: 3},
+          }}
+        >
+          <TargetSelect
+            currentTargetId={currentTargetId}
+            setCurrentTargetId={setCurrentTargetId}
+          />
+          <InfoChart currentTarget={currentTarget} />
+        </Paper>
+
+        <Paper
+          elevation={0}
+          sx={{
+            border: 1,
+            borderColor: 'divider',
+            minHeight: {md: 520},
+            minWidth: 0,
+            overflow: 'hidden',
+            p: {xs: 2, sm: 2.5, md: 3},
+          }}
+        >
+          <Typography component="h2" sx={{mb: 2}} variant="h3">
+            Upcoming transactions
+          </Typography>
+          <TransactionsTable targetId={currentTargetId} />
+        </Paper>
+      </Box>
+    </Container>
   );
 };
 

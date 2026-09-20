@@ -1,14 +1,22 @@
-import {FC, Fragment} from 'react';
+import {FC, Fragment, KeyboardEvent} from 'react';
 import {useAppSelector} from '../../utils/hooks/hooks.utils';
 import {
+  Box,
+  Chip,
+  List,
+  ListItemButton,
+  ListItemText,
+  Stack,
   TableContainer,
   Table,
+  TableHead,
   TableBody,
   TableRow,
   TableCell,
-  Button,
+  Typography,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material';
-import MoneyIcon from '@mui/icons-material/Money';
 import {
   Account,
   Frequency,
@@ -16,23 +24,23 @@ import {
   UserType,
 } from '../../store/user/user.types';
 import {selectTransactions, selectformatter} from '../../store/user/user.slice';
-import {parseISO} from 'date-fns';
+import {compareAsc, format as formatDate, parseISO} from 'date-fns';
 
 type ChildProps = {
   setCurrentTransaction: React.Dispatch<
     React.SetStateAction<UserType['transactions'][0] | undefined>
   >;
-  setShowAddTransactionForm: React.Dispatch<React.SetStateAction<boolean>>;
   account: Account;
   frequency: Frequency;
 };
 
 const TransactionsTable: FC<ChildProps> = ({
   setCurrentTransaction,
-  setShowAddTransactionForm,
   account,
   frequency,
 }) => {
+  const theme = useTheme();
+  const isCompact = useMediaQuery(theme.breakpoints.down('md'));
   const transactions = useAppSelector(selectTransactions);
   const formatter = useAppSelector(selectformatter);
 
@@ -43,84 +51,148 @@ const TransactionsTable: FC<ChildProps> = ({
   );
 
   accountTransactions.sort((a, b) => {
-    let result = 0;
+    const aDate = parseISO(a.startDate);
+    const bDate = parseISO(b.startDate);
+    const dateResult =
+      frequency === 'monthly'
+        ? aDate.getDate() - bDate.getDate()
+        : compareAsc(aDate, bDate);
 
-    if (a.name < b.name) {
-      result = -1;
-    }
-    if (a.name > b.name) {
-      result = 1;
-    }
-
-    const aDate = parseISO(a.startDate).getUTCDate();
-    const bDate = parseISO(b.startDate).getUTCDate();
-
-    if (aDate < bDate) {
-      result = -1;
-    }
-    if (aDate > bDate) {
-      result = 1;
-    }
-    return result;
+    return dateResult || a.name.localeCompare(b.name);
   });
 
-  console.log(accountTransactions, 'accountTransactions');
+  const amountLabel = (transaction: Transaction) =>
+    `${transaction.transactionType === 'debit' ? '−' : '+'}${formatter.format(
+      Math.abs(Number(transaction.amount))
+    )}`;
+  const dateLabel = (transaction: Transaction) => {
+    const date = parseISO(transaction.startDate);
+    return frequency === 'monthly'
+      ? `Day ${date.getDate()}`
+      : formatDate(date, 'd MMM yyyy');
+  };
+  const handleTransactionKeyDown = (
+    event: KeyboardEvent<HTMLTableRowElement>,
+    transaction: Transaction
+  ) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      setCurrentTransaction(transaction);
+    }
+  };
+
+  if (!accountTransactions.length) {
+    return (
+      <Box sx={{px: 2, py: 6, textAlign: 'center'}}>
+        <Typography fontWeight={600}>No {frequency} transactions</Typography>
+        <Typography color="text.secondary" variant="body2">
+          Use “Add transaction” to create one for {account.name}.
+        </Typography>
+      </Box>
+    );
+  }
+
+  if (isCompact) {
+    return (
+      <List
+        aria-label={`${frequency} transactions for ${account.name}`}
+        disablePadding
+      >
+        {accountTransactions.map(transaction => (
+          <ListItemButton
+            divider
+            key={transaction.id}
+            onClick={() => setCurrentTransaction(transaction)}
+            sx={{px: 2, py: 1.5}}
+          >
+            <ListItemText
+              primary={
+                <Stack
+                  alignItems="baseline"
+                  direction="row"
+                  justifyContent="space-between"
+                  spacing={2}
+                >
+                  <Typography fontWeight={700}>{transaction.name}</Typography>
+                  <Typography
+                    color={
+                      transaction.transactionType === 'debit'
+                        ? 'error.main'
+                        : 'success.main'
+                    }
+                    fontWeight={700}
+                  >
+                    {amountLabel(transaction)}
+                  </Typography>
+                </Stack>
+              }
+              secondary={
+                <Stack
+                  alignItems="center"
+                  direction="row"
+                  spacing={1}
+                  sx={{mt: 0.75}}
+                >
+                  <Chip
+                    label={transaction.frequency}
+                    size="small"
+                    sx={{textTransform: 'capitalize'}}
+                    variant="outlined"
+                  />
+                  <Typography color="text.secondary" variant="body2">
+                    {dateLabel(transaction)}
+                  </Typography>
+                </Stack>
+              }
+              secondaryTypographyProps={{component: 'div'}}
+            />
+          </ListItemButton>
+        ))}
+      </List>
+    );
+  }
 
   return (
     <TableContainer>
-      <Table aria-label="accounts table">
+      <Table aria-label={`${frequency} transactions for ${account.name}`}>
+        <TableHead>
+          <TableRow>
+            <TableCell>Name</TableCell>
+            <TableCell align="right">Amount</TableCell>
+            <TableCell align="right">Schedule</TableCell>
+          </TableRow>
+        </TableHead>
         <TableBody>
-          <>
-            {
-              <Fragment key={account.id}>
-                <TableRow>
-                  <TableCell>
-                    <strong>Name</strong>
-                  </TableCell>
-                  <TableCell align="right">
-                    <MoneyIcon></MoneyIcon>
-                  </TableCell>
-                  <TableCell align="right">Date</TableCell>
-                </TableRow>
-                {accountTransactions.map(transaction => {
-                  return (
-                    <TableRow
-                      key={transaction.id}
-                      onClick={() => setCurrentTransaction(transaction)}
-                    >
-                      <TableCell>{transaction.name}</TableCell>
-
-                      <TableCell
-                        align="right"
-                        style={
-                          transaction.transactionType === 'debit'
-                            ? {color: 'red'}
-                            : {}
-                        }
-                      >
-                        {formatter.format(Number(transaction.amount))}
-                      </TableCell>
-                      <TableCell align="right">
-                        {parseISO(transaction.startDate).getUTCDate()}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </Fragment>
-            }
-            <TableRow>
-              <TableCell align="center" colSpan={4}>
-                <Button
-                  type="submit"
-                  variant="outlined"
-                  sx={{mt: 3, mb: 2}}
-                  onClick={() => setShowAddTransactionForm(true)}
+          <Fragment key={account.id}>
+            {accountTransactions.map(transaction => (
+              <TableRow
+                hover
+                key={transaction.id}
+                onClick={() => setCurrentTransaction(transaction)}
+                onKeyDown={event =>
+                  handleTransactionKeyDown(event, transaction)
+                }
+                role="button"
+                sx={{cursor: 'pointer'}}
+                tabIndex={0}
+              >
+                <TableCell>{transaction.name}</TableCell>
+                <TableCell
+                  align="right"
+                  sx={{
+                    color:
+                      transaction.transactionType === 'debit'
+                        ? 'error.main'
+                        : 'success.main',
+                    fontWeight: 600,
+                  }}
                 >
-                  Add transaction
-                </Button>
-              </TableCell>
-            </TableRow>
-          </>
+                  {amountLabel(transaction)}
+                </TableCell>
+                <TableCell align="right">{dateLabel(transaction)}</TableCell>
+              </TableRow>
+            ))}
+          </Fragment>
         </TableBody>
       </Table>
     </TableContainer>

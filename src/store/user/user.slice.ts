@@ -1,5 +1,4 @@
 import {createSlice, PayloadAction} from '@reduxjs/toolkit';
-import {Currency} from 'firebase/analytics';
 import {User} from 'firebase/auth';
 import {
   createTransactions,
@@ -7,13 +6,15 @@ import {
   generateDatasets,
   generateLabels,
   hexToRgb,
+  isDateOnOrAfterToday,
   totalDatasets,
 } from '../../utils/general/general.utils';
 import {RootState} from '../store';
-import {AccountType, Frequency, UserType} from './user.types';
+import {AccountType, Currency, Frequency, UserType} from './user.types';
 import {parseISO} from 'date-fns';
 
 type UserInitialState = {
+  authInitialized: boolean;
   userAuth: string | undefined;
   userData: UserType;
   errors: {
@@ -36,17 +37,20 @@ type UserInitialState = {
   };
 };
 
+const createEmptyUserData = (): UserType => ({
+  accounts: [],
+  createdAt: new Date().toString(),
+  email: '',
+  transactions: [],
+  name: '',
+  targets: [],
+  currency: 'GBP',
+});
+
 const initialState: UserInitialState = {
+  authInitialized: false,
   userAuth: undefined,
-  userData: {
-    accounts: [],
-    createdAt: new Date().toString(),
-    email: '',
-    transactions: [],
-    name: '',
-    targets: [],
-    currency: 'GBP',
-  },
+  userData: createEmptyUserData(),
   errors: {
     'auth/wrong-password': false,
     'auth/user-not-found': false,
@@ -106,6 +110,7 @@ export const userSlice = createSlice({
     },
     signOutSuccess: state => {
       state.userAuth = undefined;
+      state.userData = createEmptyUserData();
       state.loading.signOut = false;
       state.errors.signOut = false;
     },
@@ -127,6 +132,9 @@ export const userSlice = createSlice({
       state.loading.setUserData = false;
       state.errors.setUserData = true;
     },
+    authSessionResolved: state => {
+      state.authInitialized = true;
+    },
   },
 });
 
@@ -143,12 +151,15 @@ export const {
   createUserFail,
   createUserStart,
   createUserSuccess,
+  authSessionResolved,
 } = userSlice.actions;
 
 // Other code such as selectors can use the imported `RootState` type
 export const selectUserAuth = (state: RootState) =>
   state.user.userAuth ? (JSON.parse(state.user.userAuth) as User) : undefined;
 export const selectLoggedIn = (state: RootState) => !!state.user.userAuth;
+export const selectAuthInitialized = (state: RootState) =>
+  state.user.authInitialized;
 export const selectCurrency = (state: RootState) =>
   state.user.userData.currency;
 export const selectUserData = (state: RootState) => state.user.userData;
@@ -165,9 +176,7 @@ export const selectTransactions = (state: RootState) =>
 export const selectTargets = (state: RootState) => {
   const {currency, targets} = state.user.userData;
   return targets.filter(target => {
-    return (
-      target.currency === currency && parseISO(target.dateEnd) >= new Date()
-    );
+    return target.currency === currency && isDateOnOrAfterToday(target.dateEnd);
   });
 };
 export const selectUsedCurrencies = (state: RootState) =>
@@ -253,6 +262,8 @@ export const selectAccountTotals = (state: RootState): AccountTotals => {
 
 export const selectSignInLoading = (state: RootState) =>
   state.user.loading.signIn;
+export const selectSignUpLoading = (state: RootState) =>
+  state.user.loading.createUser;
 export default userSlice.reducer;
 
 export type CashPerDay = {
@@ -333,8 +344,6 @@ export const selectformatter = (state: RootState) => {
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: currency,
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
   });
 };
 
