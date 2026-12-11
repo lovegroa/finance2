@@ -1,4 +1,3 @@
-/* eslint-disable node/no-unpublished-import */
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import type {AccountTotals} from '../../store/user/user.slice';
 import type {Account, Target, Transaction} from '../../store/user/user.types';

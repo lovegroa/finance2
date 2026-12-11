@@ -1,4 +1,3 @@
-// eslint-disable-next-line node/no-unpublished-import
 import type {Meta, StoryObj} from '@storybook/react';
 
 import {Button} from './Button';

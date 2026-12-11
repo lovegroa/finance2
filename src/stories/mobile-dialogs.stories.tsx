@@ -1,4 +1,3 @@
-// eslint-disable-next-line node/no-unpublished-import
 import type {Meta, StoryObj} from '@storybook/react';
 import AddAccountForm from '../components/accounts/add-account-form.component';
 import AddTargetForm from '../components/targets/add-target-form.component';

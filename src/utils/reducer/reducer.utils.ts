@@ -11,7 +11,7 @@ export function withMatcher<AC extends () => AnyAction & {type: string}>(
 
 export function withMatcher<
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  AC extends (...args: any[]) => AnyAction & {type: string}
+  AC extends (...args: any[]) => AnyAction & {type: string},
 >(actionCreator: AC): Matchable<AC>;
 
 export function withMatcher(actionCreator: Function) {

@@ -1,4 +1,3 @@
-/* eslint-disable node/no-unpublished-import */
 import {configureStore} from '@reduxjs/toolkit';
 import type {User} from 'firebase/auth';
 import {beforeEach, describe, expect, it, vi} from 'vitest';

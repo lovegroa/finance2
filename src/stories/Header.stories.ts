@@ -1,10 +1,11 @@
-// eslint-disable-next-line node/no-unpublished-import
 import type {Meta, StoryObj} from '@storybook/react';
+import {fn} from '@storybook/test';
 import {Header} from './Header';
 
 const meta = {
   title: 'Example/Header',
   component: Header,
+  args: {onLogin: fn(), onLogout: fn(), onCreateAccount: fn()},
   // This component will have an automatically generated Autodocs entry: https://storybook.js.org/docs/react/writing-docs/autodocs
   tags: ['autodocs'],
   parameters: {

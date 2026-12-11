@@ -1,4 +1,3 @@
-/* eslint-disable node/no-unpublished-import */
 import {configureStore} from '@reduxjs/toolkit';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import userReducer, {

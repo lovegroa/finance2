@@ -1,4 +1,3 @@
-// eslint-disable-next-line node/no-unpublished-import
 import type {Meta, StoryObj} from '@storybook/react';
 import App from './App';
 import StoryProvider from './stories/story-provider';

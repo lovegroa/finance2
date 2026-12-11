@@ -1,6 +1,5 @@
 // Button.stories.ts|tsx
 
-// eslint-disable-next-line node/no-unpublished-import
 import type {Meta, StoryObj} from '@storybook/react';
 
 import TargetTransactionsLightbox from './target-transactions-lightbox.component';

@@ -1,4 +1,3 @@
-/* eslint-disable node/no-unpublished-import */
 import {describe, it, expect} from 'vitest';
 import {listIndividualTransactions} from './general.utils';
 import {Transaction} from '../../store/user/user.types';
@@ -94,7 +93,7 @@ describe('List transactions', () => {
 //   generateDatasets,
 //   listIndividualTransactions,
 // } from './general.utils';
-// // eslint-disable-next-line node/no-unpublished-import
+// // eslint-disable-next-line n/no-unpublished-import
 // import {describe, it, expect} from 'vitest';
 
 // describe('listTransactions', () => {
